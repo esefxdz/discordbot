@@ -26,6 +26,7 @@ REQUEST_TIMEOUT = 30                # seconds per HTTP call
 SEEN_LIMIT = 500                    # remembered guids per webhook (the feed holds 20)
 POST_GAP = 1.5                      # seconds between webhook posts
 POST_ATTEMPTS = 3
+MAX_BACKOFF = 8                     # empty/broken feed: daytime delay doubles per bad poll, up to x8
 ALERT_AFTER = 90 * 60               # feed broken this long -> DM the owner
 
 EMBED_HOST = 'fxtwitter.com'        # proper Discord embeds; X never sees these
@@ -81,6 +82,7 @@ class TwitterRSSForwarder:
         self._session: aiohttp.ClientSession | None = None
 
         self._bad_since: float | None = None
+        self._bad_streak = 0
         self._alerted = False
 
     # ------------------------------------------------------------------
@@ -112,10 +114,14 @@ class TwitterRSSForwarder:
                 self._running = False
                 raise
 
-    @staticmethod
-    def _next_delay() -> float:
+    def _next_delay(self) -> float:
         night = datetime.now(LOCAL_TZ).hour in NIGHT_HOURS
-        return random.uniform(*(NIGHT_POLL_INTERVAL if night else POLL_INTERVAL))
+        if night:
+            return random.uniform(*NIGHT_POLL_INTERVAL)
+        # X throttles the cookie account in bursts (RSSHub then serves an empty
+        # feed); back off instead of hammering it until it recovers
+        backoff = min(2 ** self._bad_streak, MAX_BACKOFF)
+        return random.uniform(*POLL_INTERVAL) * backoff
 
     def stop(self):
         self._running = False
@@ -250,6 +256,7 @@ class TwitterRSSForwarder:
         now = time.monotonic()
         if self._bad_since is None:
             self._bad_since = now
+        self._bad_streak += 1
         logger.warning('twitter rss feed problem: %s', problem)
 
         broken_for = now - self._bad_since
@@ -265,6 +272,7 @@ class TwitterRSSForwarder:
         if self._alerted:
             await self._send_alert('✅ esefrss: the @CalabiyauLeaks feed is working again.')
         self._bad_since = None
+        self._bad_streak = 0
         self._alerted = False
 
     async def _send_alert(self, text: str):
