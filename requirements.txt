@@ -1,5 +1,5 @@
 # yuuka discord bot — runtime dependencies
-# Verified against Python 3.12 (local reference env).
+# Verified against Python 3.13 (the venv on yuuka).
 
 # Discord
 discord.py==2.7.1
@@ -14,16 +14,16 @@ openai==2.44.0
 
 # Media
 Pillow==12.1.0
-lottie                   # optional: animated .tgs stickers (graceful fallback)
+lottie==0.7.2            # optional: animated .tgs stickers (graceful fallback)
 
 # Telegram bridge
 python-telegram-bot==22.8
 
 # Firebase / Firestore
-google-cloud-firestore>=2.0.0   # AsyncClient
+google-cloud-firestore==2.30.0  # AsyncClient
 
 # Utilities
 python-dotenv==1.2.2
 feedparser==6.0.12
 psutil==7.2.2
-dateparser               # timestamp_friends / tz_data
+dateparser==1.4.3        # timestamp_friends / tz_data
