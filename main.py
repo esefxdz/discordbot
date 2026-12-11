@@ -68,6 +68,7 @@ async def main():
         await bot.load_extension('cogs.bucketlist')
         await bot.load_extension('cogs.timestamp')
         await bot.load_extension('cogs.timestamp_friends')
+        await bot.load_extension('cogs.remote')
 
         try:
             await bot.start(os.getenv('DISCORD_TOKEN'))

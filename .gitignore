@@ -1,5 +1,5 @@
 gifs/
-credentials.env
+credentials.env*
 .vscode/__pycache__/
 data/
 cogs/currency_aliases.py

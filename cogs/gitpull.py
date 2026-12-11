@@ -8,7 +8,7 @@ from discord.ext import commands
 OWNER_ID      = int(os.getenv("OWNER_ID", "0"))
 SUDO_PASSWORD = os.getenv("SUDO_PASSWORD", "")
 BOT_DIR       = os.path.expanduser("~/discordbot")
-SERVICE_NAME  = "yuuka"
+SERVICE_NAME  = "discordbot"
 
 GIT_TIMEOUT     = 30
 SYSTEMD_TIMEOUT = 15
