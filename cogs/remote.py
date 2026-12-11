@@ -1,4 +1,4 @@
-"""Owner-only remote control over SSH, from DMs.
+"""Owner-only remote control over SSH, from one channel.
 
 `!<prefix> <words>` runs `ssh <target> <words>` and posts what comes back. The cog knows
 nothing about the machine on the other end: the remote decides which words it accepts and
@@ -12,7 +12,8 @@ checks the charset too).
 env (credentials.env):
   REMOTE_SSH_TARGET  an alias from ~/.ssh/config (unset = this cog stays off)
   REMOTE_PREFIX      the command word, default "remote"  ->  !remote status
-  OWNER_ID           the only user it answers, and only in DMs
+  REMOTE_CHANNEL_ID  the one channel it listens in (unset = this cog stays off; keep it private)
+  OWNER_ID           the only user it answers
 """
 import asyncio
 import logging
@@ -27,6 +28,7 @@ log = logging.getLogger(__name__)
 OWNER_ID = int(os.getenv("OWNER_ID", "0"))
 TARGET = os.getenv("REMOTE_SSH_TARGET", "")
 PREFIX = os.getenv("REMOTE_PREFIX", "remote")
+CHANNEL_ID = int(os.getenv("REMOTE_CHANNEL_ID", "0") or 0)
 
 TIMEOUT = 120          # some checks on the remote take a while
 CONFIRM_EXIT = 10
@@ -144,8 +146,8 @@ class Remote(commands.Cog):
         content = message.content.strip().lower()
         if not (content == self.trigger or content.startswith(self.trigger + " ")):
             return
-        if message.guild is not None:
-            log.info("remote: ignored, not a DM")
+        if message.channel.id != CHANNEL_ID:
+            log.info("remote: ignored, not the remote channel")
             return
         words = " ".join(content[len(self.trigger):].split()) or "help"
         if not valid_words(words):
@@ -166,7 +168,7 @@ class Remote(commands.Cog):
 
 
 async def setup(bot: commands.Bot):
-    if not TARGET:
-        log.warning("remote: REMOTE_SSH_TARGET is not set; cog not loaded")
+    if not TARGET or not CHANNEL_ID:
+        log.warning("remote: REMOTE_SSH_TARGET or REMOTE_CHANNEL_ID is not set; cog not loaded")
         return
     await bot.add_cog(Remote(bot))
