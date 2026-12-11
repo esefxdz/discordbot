@@ -6,7 +6,8 @@ which ones need a confirm. Contract with the remote:
   * exit 10 with a first line `CONFIRM: <what will happen>` = "ask first": the cog shows a
     Confirm button that re-sends the same words + ` --confirmed`.
   * exit 255 = ssh itself failed (unreachable, auth).
-Only lowercase a-z, 0-9, spaces and '-' are sent (the remote checks this too).
+Only lowercase a-z, 0-9, spaces and '-' are sent, never with a leading '-' (the remote
+checks the charset too).
 
 env (credentials.env):
   REMOTE_SSH_TARGET  an alias from ~/.ssh/config (unset = this cog stays off)
@@ -32,7 +33,9 @@ CONFIRM_EXIT = 10
 SSH_FAILED = 255
 CONFIRM_SECONDS = 30
 
-_WORDS = re.compile(r"[a-z0-9 -]{0,100}")
+# No leading '-': OpenSSH keeps parsing options AFTER the host ("-o proxycommand …" would
+# run locally). run_remote also passes "--" before the target.
+_WORDS = re.compile(r"(?:[a-z0-9][a-z0-9 -]{0,99})?")
 
 C_OK, C_ERR, C_WARN = 0x50FA7B, 0xFF5555, 0xFFB86C
 
@@ -64,7 +67,7 @@ def chunk(text: str, limit: int = 1900) -> list[str]:
 
 async def run_remote(words: str) -> tuple[int, str]:
     proc = await asyncio.create_subprocess_exec(
-        "ssh", TARGET, words,
+        "ssh", "--", TARGET, words,
         stdin=asyncio.subprocess.DEVNULL,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.STDOUT,
