@@ -134,16 +134,20 @@ class ConfirmView(discord.ui.View):
 class Remote(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
-        self.trigger = f"!{PREFIX}"
+        self.trigger = f"!{PREFIX}".lower()
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
-        if message.author.bot or message.guild is not None or message.author.id != OWNER_ID:
+        if message.author.bot or message.author.id != OWNER_ID:
             return
-        content = message.content.strip()
+        # lower first: phone keyboards turn "!vpn" into "!Vpn"
+        content = message.content.strip().lower()
         if not (content == self.trigger or content.startswith(self.trigger + " ")):
             return
-        words = " ".join(content[len(self.trigger):].lower().split()) or "help"
+        if message.guild is not None:
+            log.info("remote: ignored, not a DM")
+            return
+        words = " ".join(content[len(self.trigger):].split()) or "help"
         if not valid_words(words):
             await message.reply("only a-z, 0-9, spaces and - (max 100 chars)")
             return
